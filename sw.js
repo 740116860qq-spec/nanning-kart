@@ -1,42 +1,38 @@
 // 南宁卡丁车在线版离线缓存。
-// 赛道资产约 72 MB，GitHub Pages 的 max-age 只有 600 秒，二次访问仍要重下；
-// 这里对 assets/ 走「缓存优先」，第二次打开直接从 Cache Storage 读，不再走网络。
-//
-// 改动资产后必须把 VERSION 加一，否则老玩家会一直拿到旧资产。
-const VERSION = 'v1';
-const CACHE = 'nks-assets-' + VERSION;
+// 资源分包路径带内容校验值。缓存按站点路径隔离，同一域名下的其他游戏互不清理。
+const VERSION = 'v2';
+const PREFIX = 'nks-assets-' + self.registration.scope + '-';
+const CACHE = PREFIX + VERSION;
 
 self.addEventListener('install', () => { self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((n) => n.startsWith('nks-assets-') && n !== CACHE).map((n) => caches.delete(n)));
+    await Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });
 
-// 资产文件名固定（collision.bin / vis/*.bin），所以只能靠 VERSION 判断新旧；
-// 带内容哈希的 JS/CSS 天然不可变，可以放心缓存优先。
-function isImmutable(url) {
-  return /\/assets\//.test(url.pathname) || /\/assets\/[^/]+\.[0-9a-f]{8}\.(js|css)$/.test(url.pathname);
-}
-
+// 仅缓存本作用域下游戏资源，非分包文件变更时更新版本。
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (isImmutable(url)) {
-    event.respondWith((async () => {
+  if (!url.href.startsWith(self.registration.scope)) return;
+  if (url.pathname.includes('/assets/')) {
+    const task = (async () => {
       const cache = await caches.open(CACHE);
-      const hit = await cache.match(req);
-      if (hit) return hit;
-      const res = await fetch(req);
-      if (res.ok) cache.put(req, res.clone());
-      return res;
-    })());
+      const hit = req.cache === 'reload' ? null : await cache.match(req);
+      if (hit) return { response: hit };
+      const response = await fetch(req);
+      const write = response.status === 200 && cache.put(req, response.clone()).catch(() => {});
+      return {response,write};
+    })();
+    event.respondWith(task.then(r => r.response));
+    event.waitUntil(task.then(r => r.write));
     return;
   }
 
@@ -45,7 +41,7 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(CACHE);
     try {
       const res = await fetch(req);
-      if (res.ok) cache.put(req, res.clone());
+      if (res.ok) await cache.put(req, res.clone()).catch(() => {});
       return res;
     } catch (err) {
       const hit = await cache.match(req);
