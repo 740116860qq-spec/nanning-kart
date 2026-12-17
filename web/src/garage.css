@@ -126,3 +126,5 @@ body.touch .pedal-meters b {height:clamp(28px,9vh,70px);width:8px}
 #welcome .intro-version {left:auto;right:max(5vw,env(safe-area-inset-right));bottom:5%;color:#dee7ed}
 @keyframes enterPulse {50%{opacity:.64;text-shadow:0 0 14px #ffc93666}}
 @media(prefers-reduced-motion:reduce){.intro-enter>span{animation:none}}
+.tune .magnetic-help {margin:6px 0 10px;padding:8px 12px;border-left:2px solid #ffd23f;background:#ffffff08;color:#c2d2e2;font-size:12px;line-height:1.6}
+.tune .magnetic-help strong {color:#ffda61}

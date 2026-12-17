@@ -1,5 +1,6 @@
-const settings = {dead:12, curve:140, time:420, speed:15, gas:100, brake:100, rumble:65}
+const settings = {magnetic:0, dead:12, curve:140, time:420, speed:15, gas:100, brake:100, rumble:65}
 const fields = [
+  ['magnetic','磁轴键盘',0,1,1,''],
   ['dead','摇杆死区',0,40,1,'%'],
   ['curve','转向曲线',100,250,5,''],
   ['speed','高速柔化',0,50,5,'%'],
@@ -15,12 +16,20 @@ try {
     if (Number.isFinite(saved?.[id]) && saved[id]>=min && saved[id]<=max) settings[id]=saved[id]
 } catch {}
 
+const magneticHelp = [
+  '<aside class="magnetic-help"><strong>磁轴键盘设置须知</strong>',
+  '<br>先在键盘驱动中启用 Xbox 模拟手柄（XInput）。仅开启快速触发无法读取行程。',
+  '<br>W → RT（油门）　S → LT（刹车）<br>A / D → 左摇杆向左 / 向右',
+  '<br>开启后按行程线性控制，忽略普通 WASD 和手柄曲线、死区及高速柔化。方向键仍可用。',
+  '<br>轻按按键查看上方百分比。无响应时请断开其他手柄并检查映射。换回普通键盘或手柄时请关闭此项。</aside>'
+].join('')
+
 const panels = []
 function sync() {
   for (const panel of panels) for (const [id,,,,,unit] of fields) {
     const slider = panel.querySelector('.'+id)
     slider.value = settings[id]
-    slider.nextElementSibling.textContent = !unit ? (settings[id]/100).toFixed(2) : settings[id]+unit
+    slider.nextElementSibling.textContent = id==='magnetic' ? (settings[id]?'开':'关') : !unit ? (settings[id]/100).toFixed(2) : settings[id]+unit
   }
 }
 for (const selector of ['#ctl-tabs','#ctl-tabs-pause']) {
@@ -30,7 +39,7 @@ for (const selector of ['#ctl-tabs','#ctl-tabs-pause']) {
   panel.className='tune'
   panel.innerHTML='<summary><b>操控设置</b><span></span></summary>'+
     '<div class="tune-grid"><section class="adjust"><h2>操控设置</h2><div class="live"></div>'+
-    fields.map(([id,title,min,max,step])=>'<label>'+title+'<input type="range" class="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"><output></output></label>').join('')+
+    fields.map(([id,title,min,max,step])=>'<label>'+title+'<input type="range" class="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"><output></output></label>'+(id==='magnetic'?magneticHelp:'')).join('')+
     '<p>左右调节，A 确认，B 撤销或返回。曲线越大，前段越柔和。</p></section>'+
     '<section class="manual"><h3>触屏</h3><p>左侧转向，点按右侧推杆选择开度，顶部满格，上下滑动微调，松开回位。</p><h3>手柄</h3><p>左摇杆转向 · RT 油门 · LT 刹车<br>X 复位 · Y 视角 · Start 暂停</p><h3>键盘</h3><p>W / S 油门和刹车 · A / D 转向<br>R 复位 · C 视角 · M 音效 · Esc 暂停</p><h3>计时规则</h3><p>通过起终点开表，按序过三道计时门。四轮出界超过 0.3 秒、逆行或漏门会使本圈无效。</p></section></div>'
   tabs.after(panel)
@@ -75,6 +84,7 @@ window.addEventListener('keydown',e=>{
 },true)
 
 let keyboard=0, stick=0, gas=0, brake=0, previous=0, device=null
+export function ignoreDigitalKey(code){return settings.magnetic && /^Key[WASD]$/.test(code)}
 export function clearKeys(){keyboard=0}
 export function poll(input,app,cancelClear,kmh) {
   const state=app.state
@@ -85,11 +95,11 @@ export function poll(input,app,cancelClear,kmh) {
       pad=Array.from(navigator.getGamepads()).find(p=>p?.connected && p.mapping==='standard')
   } catch { available=false }
   const raw=Math.max(-1,Math.min(1,pad?.axes[0]||0))
-  const dead=settings.dead/100
-  stick=Math.sign(raw)*Math.pow(Math.max(0,Math.abs(raw)-dead)/(1-dead),settings.curve/100)
-  stick*=1-settings.speed/100*Math.min(1,Math.max(0,(kmh-45)/65))*(1-Math.abs(stick))
-  gas=(pad?.buttons[7]?.value||0)**(settings.gas/100)
-  brake=(pad?.buttons[6]?.value||0)**(settings.brake/100)
+  const dead=settings.magnetic?0:settings.dead/100
+  stick=Math.sign(raw)*Math.pow(Math.max(0,Math.abs(raw)-dead)/(1-dead),settings.magnetic?1:settings.curve/100)
+  if(!settings.magnetic)stick*=1-settings.speed/100*Math.min(1,Math.max(0,(kmh-45)/65))*(1-Math.abs(stick))
+  gas=(pad?.buttons[7]?.value||0)**(settings.magnetic?1:settings.gas/100)
+  brake=(pad?.buttons[6]?.value||0)**(settings.magnetic?1:settings.brake/100)
 
   const buttons=pad?.buttons.reduce((mask,b,i)=>b.pressed?mask|(1<<i):mask,0)||0
   // 浏览器可能在首次按 A 时才公开手柄，仍消费该次输入。
@@ -117,7 +127,7 @@ export function poll(input,app,cancelClear,kmh) {
       const status=panel.querySelector('summary span')
       const msg=pad?(actuator?.playEffect?'手柄已连接 · 支持震动':'手柄已连接 · 未检测到震动'):available?'按任意键激活标准手柄':'浏览器未提供手柄接口'
       if(status.textContent!==msg)status.textContent=msg
-      if(panel.open) panel.querySelector('.live').textContent=!pad?msg:'摇杆 '+percent(raw)+' → 转向 '+percent(stick)+'　油门 '+percent(gas)+'　刹车 '+percent(brake)
+      if(panel.open) panel.querySelector('.live').textContent=!pad?(settings.magnetic?'未检测到标准手柄，请检查键盘映射':msg):'摇杆 '+percent(raw)+' → 转向 '+percent(stick)+'　油门 '+percent(gas)+'　刹车 '+percent(brake)
     }
   }
 }
@@ -175,7 +185,7 @@ function menu(pad,state,input,app,cancelClear){
     else{
       const id=active.dataset.vehicle
       active.click()
-      if(id)highlight(home)
+      if(id)highlight(items().find(el=>el.dataset.vehicle===id))
     }
   }else if(move){
     if(slider && Math.abs(dir)===2){

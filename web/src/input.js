@@ -96,6 +96,7 @@ export class InputController {
       if (HOLD_CODES.has(code)) {
         e.preventDefault();
         if (!e.repeat) {
+          if (ignoreDigitalKey(code)) return;
           this.keys.add(code);
           if (!this.playing) this.maybeStart(code);
         }
@@ -477,4 +478,4 @@ export class InputController {
   }
 }
 
-import {clearKeys} from './controls.js';
+import {clearKeys,ignoreDigitalKey} from './controls.js';
