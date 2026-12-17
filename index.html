@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#0d1116" />
   <title>南宁国际卡丁车 · 计时练习</title>
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-COIjlY3B.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DWTrc3ks.css">
+  <script type="module" crossorigin src="./assets/index-06y_reUe.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-yMpvzIxc.css">
 </head>
 <body>
 <div id="app">
+  <div id="display-note" role="status" hidden></div>
   <canvas id="gl"></canvas>
 
   <!-- 加载 -->
@@ -25,12 +26,22 @@
     <div id="loaderr" class="hidden"></div>
   </section>
 
+  <button id="welcome" type="button" class="hidden" aria-label="进入车库，点击屏幕、按回车或手柄 A 键">
+    <span class="intro-label">NANNING INTERNATIONAL KART CIRCUIT</span>
+    <span class="intro-brand"><i>NANNING</i><i>KART</i><strong>南宁国际卡丁车</strong></span>
+    <span class="intro-enter"><span>点击屏幕进入</span><small>ENTER　 /　 <b>A</b> 手柄</small></span>
+    <span class="intro-version">TIME ATTACK　 /　 赛道 v8.2.0</span>
+  </button>
+
   <!-- 开始 -->
   <section id="start" class="screen hidden">
     <div class="card start-card">
-      <div class="brand-kicker">NANNING KART · TIME ATTACK</div>
-      <h1>南宁国际卡丁车</h1>
-      <p class="lead">KART240701 车包 · 5 台卡丁车可选（KZ 六挡二冲、X30 单挡二冲、TRKG 四冲 200/206/225）。助跑 140 m 冲过起终点线开表，依次通过三扇计时门，四轮守在白线以内才算有效圈。</p>
+      <header class="race-title"><div><small>NANNING KART　/　TIME ATTACK</small><h1>南宁国际卡丁车</h1></div>
+      <nav class="garage-actions" aria-label="车库操作">
+        <button class="tab" type="button" id="music-switch" aria-pressed="true">音乐关闭</button>
+        <button class="tab" type="button" id="open-tune">操控设置</button>
+        <button class="tab" type="button" data-fullscreen>进入全屏</button>
+      </nav></header>
       <div id="mode-tabs">
         <button type="button" class="tab active" data-mode="single">单人计时</button>
       </div>
@@ -79,35 +90,12 @@
           <span id="lan-hint" class="hint">同一 Wi-Fi 最多 7 人 · 至少 2 人，全员准备后发车</span>
         </div>
       </div>
-      <div class="vehicle-head"><span>选择车辆</span><small>KART240701 · 5 台已接 · 车模 / 动力 / 音效来自源包</small></div>
+      <div class="vehicle-head">选择车辆 <span id="car-index"></span></div>
       <div id="vehicle-grid"></div>
-      <div class="grid2">
-        <div>
-          <h3>键盘</h3>
-          <ul class="keys">
-            <li><span class="kbd">W</span><span class="kbd">↑</span> 油门</li>
-            <li><span class="kbd">S</span><span class="kbd">↓</span> 刹车（停稳后倒车）</li>
-            <li><span class="kbd">A</span><span class="kbd">D</span><span class="kbd">←</span><span class="kbd">→</span> 转向</li>
-            <li><span class="kbd">R</span> 复位到最近赛道点</li>
-            <li><span class="kbd">C</span> 驾驶舱 / 追尾视角</li>
-            <li><span class="kbd">Esc</span> 暂停　<span class="kbd">M</span> 音效</li>
-            <li>动力为 Tony Kart OTK KZ 6 挡序列式，自动升降挡</li>
-          </ul>
-        </div>
-        <div>
-          <h3>触控（横屏）</h3>
-          <ul class="keys">
-            <li>左下方向盘：手指按住盘面左右转动（松手自动回正）</li>
-            <li>右下油门 / 刹车：按住推杆<b>向上推</b>调节力度，松手自动回位</li>
-            <li>顶部：视角 / 复位 / 音效 / 暂停</li>
-            <li>四轮出白线 ≥ 0.30 s、逆行或漏门 → 本圈无效</li>
-            <li>最佳成绩保存在本机浏览器</li>
-          </ul>
-        </div>
-      </div>
+      <div class="specs"><div id="model-note"></div><h2 id="car-title"></h2><div id="car-stats"></div></div>
       <div id="single-actions">
-        <button id="btn-start" class="primary">开始驾驶</button>
-        <div class="hint">按 W / ↑ / Enter 也可开始 · 资源全部本地加载，可离线运行</div>
+        <button id="btn-start" class="primary">开始驾驶　 →</button>
+        <div class="hint">A 确认　 B 返回　 Enter 发车　 F 全屏</div>
       </div>
     </div>
   </section>
@@ -142,6 +130,10 @@
       <div id="surface-chip" class="chip small">ROAD</div>
     </div>
 
+      <div class="pedal-meters">
+        <div id="meter-gas"><span>油门</span><b><i></i></b><strong>0%</strong></div>
+        <div id="meter-brake"><span>刹车</span><b><i></i></b><strong>0%</strong></div>
+      </div>
     <canvas id="minimap" width="264" height="460"></canvas>
     <div id="toast" class="hidden"></div>
     <div id="hint-center" class="hidden">踩油门起步</div>
@@ -193,11 +185,11 @@
       </div>
     </div>
     <div id="push-panel">
-      <div class="push brake" id="push-brake" data-push="brake" role="slider" aria-label="刹车：按住向上推，松手自动回位" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+      <div class="push brake" id="push-brake" data-push="brake" role="slider" aria-label="刹车：按位置给开度，上下滑动微调，松手回位" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
         <div class="push-arrow">▲ 满</div>
         <div class="push-track"><div class="push-fill"></div><div class="push-knob">刹车</div></div>
       </div>
-      <div class="push gas" id="push-gas" data-push="gas" role="slider" aria-label="油门：按住向上推，松手自动回位" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+      <div class="push gas" id="push-gas" data-push="gas" role="slider" aria-label="油门：按位置给开度，上下滑动微调，松手回位" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
         <div class="push-arrow">▲ 满</div>
         <div class="push-track"><div class="push-fill"></div><div class="push-knob">油门</div></div>
       </div>
@@ -226,19 +218,21 @@
   <!-- 暂停 -->
   <section id="pause" class="screen hidden">
     <div class="card pause-card">
-      <h2>已暂停</h2>
+      <div class="brand-kicker">TIME ATTACK</div><h2>驾驶暂停</h2>
       <div id="pause-info" class="sub"></div>
+      <button id="btn-resume" class="primary">继续驾驶　 →</button>
       <div id="ctl-tabs-pause" class="ctl-tabs" role="group" aria-label="操作方式">
         <span class="ctl-label">操作方式</span>
         <button type="button" class="tab" data-ctl="wheel">方向盘 + 推杆</button>
         <button type="button" class="tab" data-ctl="tilt" disabled>体感不可用</button>
         <button type="button" class="tab hidden" data-tilt-permission>允许体感</button>
       </div>
-      <button id="btn-resume" class="primary">继续驾驶</button>
+
+      <button class="ghost" type="button" data-fullscreen>进入全屏</button>
       <button id="btn-togrid" class="ghost">回到发车格</button>
       <button id="btn-change-car" class="ghost">更换车辆</button>
       <button id="btn-clear" class="ghost danger">清空本地记录</button>
-      <div class="hint">Esc / P 继续</div>
+      <div class="hint">Esc / P 继续 · F 切换全屏</div>
     </div>
   </section>
 
@@ -250,3 +244,6 @@
 </div>
 </body>
 </html>
+
+
+

@@ -1,0 +1,24 @@
+{
+  "name": "nanning-kart-simulator-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "南宁国际卡丁车 v8.2.0 离线 Web 计时练习",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "build:online": "vite build --mode online",
+    "build:offline": "node build-offline.mjs",
+    "test": "node test-braking.mjs && node test-road.mjs",
+    "preview": "node serve.mjs",
+    "serve": "node serve.mjs",
+    "lan": "node serve.mjs 4173 0.0.0.0"
+  },
+  "dependencies": {
+    "three": "0.169.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "23.11.1",
+    "vite": "5.4.11"
+  }
+}
